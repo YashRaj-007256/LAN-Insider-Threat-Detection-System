@@ -1,126 +1,241 @@
-# LAN Insider Threat Detector
+LAN Insider Threat Detector is a network monitoring and security project designed to monitor activities within a Local Area Network (LAN) and identify potentially suspicious behaviour.
 
-## About the Project
+The system uses a Windows-based monitoring agent to collect system and network activity. The collected information is sent to a centralized Django backend, where it is processed and stored in a PostgreSQL database.
 
-LAN Insider Threat Detector is an intelligent network monitoring system designed to monitor activities within an organization's internal network and identify potentially suspicious behaviour.
+The main objective is to help organizations monitor internal network activities and improve visibility into potential insider threats.
+- System Activity Monitoring: Collects information about system activities on Windows machines.
+- Network Activity Monitoring: Tracks network connections and related activity.
+- Centralized Monitoring: Sends collected information to a centralized backend.
+- Risk Score Calculation: Assigns risk scores using predefined detection rules.
+- Suspicious Activity Identification: Flags activities that cross the configured risk threshold.
+- Database Management: Stores monitoring records in PostgreSQL.
+- REST API: Uses Django REST Framework for communication between the monitoring agent and backend.
+Component	Technology
+Backend	Python, Django
+API	Django REST Framework
+Database	PostgreSQL
+Monitoring Agent	Python
+System Monitoring	psutil
+HTTP Communication	Requests
+Frontend	Frontend module in the repository
+The project follows a centralized monitoring architecture.
 
-The system collects system and network activity from Windows machines and sends the collected information to a central backend server. It analyses these activities using a risk-based approach to help identify unusual or potentially harmful actions.
+Windows System → Monitoring Agent → Data Processing → Django REST API → PostgreSQL Database → Dashboard
+1. Monitoring Agent
 
-The main goal of this project is to improve internal network security by helping organizations monitor user activities and detect possible insider threats.
+The agent runs on Windows systems and collects system and network-related information.
 
-## Features
+2. Backend Server
 
-- **System Monitoring:** Collects system-related activity from Windows machines.
-- **Network Monitoring:** Tracks network connections and their destination IP addresses.
-- **Activity Logging:** Stores collected activities in a central database.
-- **Risk Score Calculation:** Assigns risk scores to activities based on predefined rules.
-- **Suspicious Activity Detection:** Identifies activities that cross a defined risk threshold.
-- **Centralized Backend:** Uses a Django REST API to receive and manage monitoring data.
-- **Database Management:** Stores monitoring records using PostgreSQL.
+The Django backend receives monitoring information through REST API endpoints and processes the incoming records.
 
-## Tech Stack
+3. Database
 
-**Backend**
-- Python
-- Django
-- Django REST Framework
+PostgreSQL stores user activity, event information, IP addresses, timestamps, risk scores, and suspicious activity status.
 
-**Agent**
-- Python
-- Psutil
-- Requests
+4. Frontend
 
-**Database**
+The frontend module provides the interface for presenting monitoring information.
+The current implementation uses a rule-based risk scoring mechanism.
+Activity	Risk Score
+System Monitoring Event	10
+Network Connection	20
+Non-private External Destination	+30
+Invalid Destination	+20
+Other Activity	30
+An activity is marked as suspicious when its risk score reaches or exceeds 50.
+
+These rules are configurable and can be extended as the project develops.
+The project uses PostgreSQL.
+
+The main monitoring model is UserActivity.
+
+It stores information such as:
+- Username
+- Event type
+- Source IP address
+- Destination IP address
+- Timestamp
+- Risk score
+- Suspicious activity status
+The backend provides the following monitoring endpoint:
+Method	Endpoint	Purpose
+GET	/api/activities/	Retrieve monitoring records
+POST	/api/activities/	Submit a new activity record
+Follow these steps to run the project on your local machine.
+Install the following software:
+- Python 3.12
+- Node.js and npm (for the frontend)
 - PostgreSQL
-
-**Tools**
-- VS Code
 - Git
-- GitHub
-- Postman
+- Visual Studio Code (recommended)
+Verify the installations:
+```
+python --version
+node --version
+npm --version
+git --version
+```
+First, make sure PostgreSQL is installed and its service is running.
 
-## Project Architecture
+Open PostgreSQL using pgAdmin or the PostgreSQL command line.
 
-The project is divided into three main parts:
+Create a database named:
+```
+CREATE DATABASE fypp_db;
+```
+If you are using the PostgreSQL command line, you can also create it using:
+```
+createdb -U postgres fypp_db
+```
+Remember your PostgreSQL username and password. You will need them when configuring Django.
+Open a terminal inside the backend directory:
+```
+cd backend
+```
+Create a Python virtual environment:
+```
+python -m venv venv
+```
+Activate it on Windows:
+```
+venv\Scripts\activate
+```
+Install the project dependencies:
+```
+pip install -r requirements.txt
+```
+If a requirements.txt file is not included, install the required packages:
+```
+pip install django djangorestframework psycopg[binary] python-dotenv
+```
+Create a .env file inside the backend directory and configure your local database credentials:
+```
+SECRET_KEY=your_django_secret_key
+DEBUG=True
 
-### 1. Agent Module
+DB_NAME=fypp_db
+DB_USER=postgres
+DB_PASSWORD=your_postgresql_password
+DB_HOST=localhost
+DB_PORT=5432
+```
+Use your own PostgreSQL password. Do not upload this file to GitHub.
 
-The agent runs on a Windows system and collects system and network-related information. It uses Python libraries such as Psutil to monitor activities and Requests to send the collected data to the backend server.
+Make sure your Django settings read these environment variables.
+After configuring PostgreSQL, run:
+```
+python manage.py makemigrations
+```
+Then:
+```
+python manage.py migrate
+```
+These commands create the required database tables.
 
-### 2. Backend Module
+Create an admin account if needed:
+```
+python manage.py createsuperuser
+```
+Run:
+```
+python manage.py runserver
+```
+The backend will be available at:
+```
+http://127.0.0.1:8000/
+```
+The monitoring API endpoint is:
+```
+http://127.0.0.1:8000/api/activities/
+```
+You can test the API using a browser, Postman, or another API testing tool.
+Open another terminal and navigate to the frontend directory:
+```
+cd frontend
+```
+Install the frontend dependencies:
+```
+npm install
+```
+Start the development server:
+```
+npm run dev
+```
+If the frontend uses a different start script, check the scripts section in its package.json file and use the corresponding command.
 
-The backend is developed using Django and Django REST Framework. It receives activity data through REST APIs, processes the information, calculates risk scores, and stores the records in PostgreSQL.
+For example, a project configured with a start script can be started using:
+```
+npm start
+```
+Open another terminal.
 
-### 3. Database Module
+Navigate to the agent directory:
+```
+cd agent
+```
+Create and activate a virtual environment:
+```
+python -m venv venv
+venv\Scripts\activate
+```
+Install the required dependencies:
+```
+pip install psutil requests
+```
+Run the monitoring agent:
+```
+python agent.py
+```
+The agent communicates with the Django backend through the monitoring API.
 
-PostgreSQL is used to store monitoring records, including usernames, event types, source IP addresses, destination IP addresses, timestamps, risk scores, and suspicious activity status.
+Make sure the API URL configured in the agent points to the correct backend address.
 
-## Risk Detection Logic
+For monitoring another computer on the same LAN, use the backend machine's LAN IP address instead of 127.0.0.1. Also ensure that the backend is configured to accept LAN connections and that the required firewall rules permit communication.
+To run all components, open separate terminals.
 
-The system uses predefined rules to calculate the risk score of an activity.
+Terminal 1 – Backend
+```
+cd backend
+venv\Scripts\activate
+python manage.py runserver
+```
+Terminal 2 – Frontend
+```
+cd frontend
+npm install
+npm run dev
+```
+Terminal 3 – Monitoring Agent
+```
+cd agent
+venv\Scripts\activate
+python agent.py
+```
+Terminal 4 – Database
 
-Some examples of the current scoring rules are:
-
-| Activity | Risk Score |
-|---|---:|
-| System monitoring event | 10 |
-| Network connection | 20 |
-| Connection to a non-private destination | +30 |
-| Invalid destination address | +20 |
-| Other activity | 30 |
-
-An activity is marked as suspicious when its total risk score reaches **50 or above**.
-
-These rules provide a basic approach to identifying potentially unusual activities.
-
-## Database Structure
-
-The monitoring system uses a `UserActivity` model to store activity records.
-
-Some of its main fields include:
-
-- `username` – Name of the monitored user.
-- `event_type` – Type of activity recorded.
-- `source_ip` – IP address of the source system.
-- `destination_ip` – IP address of the destination.
-- `timestamp` – Time when the activity was recorded.
-- `risk_score` – Calculated risk score.
-- `is_suspicious` – Indicates whether the activity is suspicious.
-
-## API Endpoint
-
-The backend provides a REST API to receive and retrieve monitoring activities.
-
-**Activities API:**
-
-`/api/activities/`
-
-This endpoint is used to manage activity records between the agent and the backend.
-
-## Future Improvements
-
-- Develop a web dashboard for viewing monitoring activities.
-- Add real-time suspicious activity alerts.
-- Improve risk detection using advanced analysis techniques.
-- Add user-wise activity reports.
-- Improve monitoring and reporting capabilities.
-- Add more security checks for detecting unusual network behaviour.
-
-## Learning Outcomes
-
-While working on this project, I gained practical experience with:
-
-- Building REST APIs using Django REST Framework.
-- Working with PostgreSQL databases.
-- Monitoring system and network activities using Python.
-- Connecting a Python agent with a backend server.
-- Implementing basic risk scoring and suspicious activity detection.
-- Managing project code using Git and GitHub.
-
-## Project Status
-
-This project is under development. The backend, database integration, and initial system and network monitoring functionality have been implemented. Further improvements and additional features are planned.
-
----
-
-**Developed by Yash Raj and Vivek Kumar Sharma**
+Make sure your PostgreSQL service is running. You do not need to start a separate database server manually if PostgreSQL is already running as a Windows service.
+- PostgreSQL must be running before starting the Django backend.
+- Database credentials must match the local PostgreSQL configuration.
+- Database migrations must be applied before using the application.
+- The monitoring agent is currently designed for Windows systems.
+- For monitoring multiple computers, configure the agent on each target machine and point it to the centralized backend.
+- Do not commit .env, virtual environments, database backups, or other sensitive configuration files to GitHub.
+- Advanced anomaly detection.
+- Machine learning-based threat identification.
+- Real-time suspicious activity alerts.
+- Improved monitoring dashboard.
+- Centralized monitoring of multiple endpoints.
+- Detailed security reports and analytics.
+Through this project, we worked with:
+- Django backend development.
+- REST API development and integration.
+- PostgreSQL database management.
+- Windows system and network monitoring.
+- Python-based automation.
+- Rule-based security analysis.
+- Client-server communication.
+The project is under active development. The backend and database integration have been implemented, while the monitoring agent and remaining application components are being developed further.
+GitHub: https://github.com/YashRaj-007256/LAN-Insider-Threat-Detection-System
+Developed as a Final Year Project
+Computer Science and Engineering
